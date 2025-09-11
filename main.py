@@ -1,5 +1,5 @@
 import os
-os.environ["XDG_CACHE_HOME"] = "F:/aiCode/test/audio2text/model"
+os.environ["XDG_CACHE_HOME"] = os.path.join(os.path.dirname(__file__), "model")
 
 import argparse
 from utils.audio_tools import extract_audio_from_video, batch_process_files
@@ -24,6 +24,7 @@ def process_video(video_path, model_size="medium", out_txt=None, out_srt=None):
 
 def process_audio(audio_path, model_size="medium", out_txt=None, out_srt=None):
     text = transcribe_audio(audio_path, model_size)
+    print(out_txt,'out_txt')
     if out_txt:
         with open(out_txt, 'w', encoding='utf-8') as f:
             f.write(text)
@@ -43,15 +44,19 @@ def main():
     parser.add_argument('--sub2txt', help='将字幕文件（SRT/VTT）转为纯文本')
     args = parser.parse_args()
 
+    output_dir = os.path.join(os.path.dirname(__file__), 'output')
+    os.makedirs(output_dir, exist_ok=True)
+
     if args.sub2txt:
-        txt = subtitle_to_text(args.sub2txt, args.sub2txt + '.txt')
-        print(f"已生成纯文本: {args.sub2txt}.txt")
+        txt = subtitle_to_text(args.sub2txt, os.path.join(output_dir, os.path.basename(args.sub2txt) + '.txt'))
+        print(f"已生成纯文本: {os.path.join(output_dir, os.path.basename(args.sub2txt) + '.txt')}")
         return
 
     for f in args.input:
         ext = f.split('.')[-1].lower()
-        out_txt = f + '.txt' if args.txt else None
-        out_srt = f + '.srt' if args.srt else None
+        original_name = os.path.splitext(os.path.basename(f))[0]
+        out_txt = os.path.join(output_dir, f"{original_name}.txt") if args.txt else None
+        out_srt = os.path.join(output_dir, f"{original_name}.srt") if args.srt else None
         if ext in ['mp4', 'avi', 'mov', 'mkv']:
             print(f"处理视频: {f}")
             process_video(f, args.model, out_txt, out_srt)
@@ -68,7 +73,9 @@ import tempfile
 import uuid
 def gradio_process(files, model_size, gen_txt, gen_srt):
     tmp_dir = os.path.join(os.path.dirname(__file__), 'tmp')
+    output_dir = os.path.join(os.path.dirname(__file__), 'output')
     os.makedirs(tmp_dir, exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True)
     results = []
     
     for f in files:
@@ -105,10 +112,10 @@ def gradio_process(files, model_size, gen_txt, gen_srt):
                 raise Exception(f'文件写入失败或大小为0: {tmp_path}')
             
             
-            # 使用原始文件名生成输出文件
-            original_name = os.path.splitext(f.name)[0]
-            out_txt = os.path.join(tmp_dir, f"{original_name}.txt") if gen_txt else None
-            out_srt = os.path.join(tmp_dir, f"{original_name}.srt") if gen_srt else None
+            # 使用原始文件名生成输出文件（确保无路径，仅文件名）
+            original_name = os.path.splitext(os.path.basename(f.name))[0]
+            out_txt = os.path.join(output_dir, f"{original_name}.txt") if gen_txt else None
+            out_srt = os.path.join(output_dir, f"{original_name}.srt") if gen_srt else None
             
             if ext in ['mp4', 'avi', 'mov', 'mkv']:
                 text = process_video(tmp_path, model_size, out_txt, out_srt)

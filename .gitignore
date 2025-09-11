@@ -1,5 +1,6 @@
 model/
 tmp/
+output/
 *.pyc
 __pycache__/
 .env
