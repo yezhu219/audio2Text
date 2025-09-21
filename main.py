@@ -5,6 +5,17 @@ import argparse
 from utils.audio_tools import extract_audio_from_video, batch_process_files
 from utils.whisper_tools import transcribe_audio, generate_subtitle, subtitle_to_text
 
+def play_notify_sound():
+    try:
+        if sys.platform.startswith('win'):
+            import winsound
+            winsound.Beep(1000, 500)  # 1000Hz, 0.5秒
+        else:
+            import os
+            os.system('echo -e "\a"')  # Linux/macOS蜂鸣
+    except Exception:
+        pass
+
 def process_video(video_path, model_size="medium", out_txt=None, out_srt=None):
     audio_path = video_path + ".wav"
     extract_audio_from_video(video_path, audio_path)
@@ -20,6 +31,7 @@ def process_video(video_path, model_size="medium", out_txt=None, out_srt=None):
     # 删除临时视频文件（如果是上传的临时文件）
     if os.path.exists(video_path) and 'tmp' in video_path:
         os.remove(video_path)
+    play_notify_sound()
     return text
 
 def process_audio(audio_path, model_size="medium", out_txt=None, out_srt=None):
@@ -33,6 +45,7 @@ def process_audio(audio_path, model_size="medium", out_txt=None, out_srt=None):
     # 删除临时音频文件（如果在tmp目录中）
     if os.path.exists(audio_path) and 'tmp' in audio_path:
         os.remove(audio_path)
+    play_notify_sound()
     return text
 
 def main():

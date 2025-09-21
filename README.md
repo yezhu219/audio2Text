@@ -31,3 +31,10 @@
 
 ## 示例
 请参考示例音频、视频及字幕文件。
+
+
+## 繁体字转换为简体
+
+``` python
+python simple.py   ./output -o ./simple
+```
